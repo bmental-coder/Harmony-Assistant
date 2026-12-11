@@ -1,0 +1,27 @@
+body { font-family: -apple-system, system-ui, Segoe UI, Roboto, Arial, sans-serif;
+         margin: 0; padding: 20px; background: #fafafa; color: #111; }
+  h2 { margin: 0 0 12px 0; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 980px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .card { background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill { border: 1px solid #cbd5e1; border-radius: 999px; padding: 6px 10px; background: #fff; cursor: pointer; }
+  .tag { border: 1px solid #cbd5e1; border-radius: 8px; padding: 4px 6px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; display:inline-flex; align-items:center; gap:6px; }
+  .small { font-size: 12px; color: #6b7280; }
+  .btn { border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; background: #fff; cursor: pointer; text-align: left; }
+  .btn:hover { border-color: #94a3b8; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; }
+  th { font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .right { text-align: right; }
+  .center { display:flex; justify-content:center; }
+  .deg-green { background: #ecfdf5; border-color: #10b981; }
+  .deg-blue  { background: #eff6ff; border-color: #3b82f6; }
+  .deg-yellow{ background: #fef9c3; border-color: #eab308; }
+  .deg-red   { background: #fee2e2; border-color: #ef4444; }
+  .active-outline { box-shadow: 0 0 0 2px #111 inset; }
+  .active-ring { filter: drop-shadow(0 0 0.5px rgba(0,0,0,.2)); }
+  .chip-x { border:none; background:transparent; color:#ef4444; cursor:pointer; font-size:14px; line-height:1; padding:0 2px; }
+  .legend { margin-top:6px; }
+  .legend span{ display:inline-block; padding:3px 8px; border-radius:8px; margin-right:6px; font-size:12px; }
