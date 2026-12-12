@@ -1,6 +1,6 @@
-# Harmony Assistant v2.2
+# Harmony Assistant v2.3
 
-Open index.html in a modern browser after extracting the entire project. No build, account or external libraries required. Run node test.js and node routing.test.js for the theory, voicing and MIDI regression suite.
+Open index.html in a modern browser after extracting the entire project. No build, account or external libraries required. Run node test.js , node routing.test.js and node drills.test.js for the theory, voicing and MIDI regression suite.
 
 ## Try it
 
@@ -39,3 +39,13 @@ Click Connect MIDI and select your input. When playing a keyboard with its own s
 The practice metronome can use the computer synth, MIDI output or silence independently. MIDI thru forwards played notes on the chosen channel, without pedals or controllers. Avoid routing the output back to the input. Dynamic velocity follows incoming attacks. Fixed uses velocity 86. Level scales new attacks and does not change hardware master volume. Stop all app notes releases notes tracked by this page.
 
 Routing preferences are separate from songs and saved locally when available. Connect MIDI again after reloading. If a selected output is missing, external playback stays silent until the output is available or you choose the computer synth.
+
+## Practice Studio in 2.3
+
+Connect MIDI first, leave monitoring off for a locally sounding keyboard, then open Practice Studio. Choose C, Block triads, Right and Follow me. Press Start and hold C4 E4 G4 together. Release the chord and play D4 F4 A4. Follow me requires the exact set of MIDI notes, including octave. You can also latch notes with the on-screen keys. Stop before changing settings. The original progression practice remains available in the main editor.
+
+- The twelve major keys offer a one-octave scale, block triads or sevenths, broken triads, up/down arpeggios, first and second triad inversions, and a full scale on each degree. For individual scales, major chords use major, minor chords use natural minor and diminished uses Locrian. Read accidentals relative to the parent key signature.
+- Both hands mirror the pattern one octave apart for scales and two for chord exercises. The instrument reports pitch, not which hand played it. Follow the octave numbers shown above the staff. Left and right are assigned to bass and treble respectively.
+- Each target lasts one quarter note in 4/4. Timed mode counts four beats, then scores exact attacks within 46% of a beat on either side. Green indicates within 100 ms or 20% of a beat, whichever is smaller. Amber marks wider deviations. Pitch score counts hits divided by targets plus extras. Timing is separate. There is no pedal, sustain-length or latency grading.
+- Choose fifths, fourths or chromatic order to continue after a perfect pitch run, up to 12 keys. Stop cancels automatic continuation. Single key stays on the current exercise. Next key advances by fifths in Single key.
+- drills.js generates events and grades them. staff.js draws the limited exercise notation directly as SVG. practice.js manages the keyboard and cursor. No external notation library, downloaded fonts or third-party practice code are bundled. This renderer does not import sheet music.

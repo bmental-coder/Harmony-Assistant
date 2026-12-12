@@ -1,0 +1,146 @@
+'use strict';
+reader=(()=>{
+  option('drillKey',Theory.keys);option('exercise',Drills.types);
+  const val=id=>$(id).value;
+  const running=()=>document.body.classList.contains('reading');
+  const held=new Set(),virtual=new Set(),hits=[],keys=[];
+  const pitch=n=>'C C# D D# E F F# G G# A A# B'.split(' ')[n%12]+(Math.floor(n/12)-1);
+  const pane=$('notationView');
+  let events=[],at=0,page=-1,mode='',timer,start,beat,errors=0,completed=0,grades;
+  const message=m=>$('feedback').textContent=m;
+  const timed=()=>$('method').selectedIndex===1;
+  function cancel(){
+    clearTimeout(timer);mode='';held.clear();virtual.clear();
+    if(!running())return;
+    $('begin').disabled=false;$('end').disabled=true;
+    $('settings').querySelectorAll('select,input').forEach(e=>e.disabled=false);
+    $('advance').disabled=false;
+    message('Ready. Press Start to practice.');paint();
+  }
+  function setup(){
+    at=0;page=-1;errors=0;hits.length=0;grades=null;
+    events=Drills.generate(val('drillKey'),$('exercise').selectedIndex,val('hands'));
+    cancel();
+    $('speed').disabled=!timed();
+  }
+  function paint(){
+    if(!events.length)return;
+    const first=Math.floor(at/8)*8,end=Math.min(first+8,events.length);
+    if(page!==first){
+      pane.innerHTML=staff(events,val('drillKey'),first,end);page=first;
+    }
+    const e=events[at],expected=e.pitches.map(p=>p.n);
+    $('target').textContent=e.pitches.map(p=>p.name+p.octave).join(' · ');
+    $('progress').textContent=val('drillKey')+' major  ·  '+(at+1)+' / '+events.length;
+    $('played').textContent='Played: '+Array.from(held,pitch).join(' ');
+    for(let i=first;i<end;i++){
+      const cue=$('cue'+i);
+      cue.setAttribute('fill',i===at?'#b7dbff':'transparent');
+      for(const p of events[i].pitches){
+        let color=i<at?'#008459':i===at?'#1266bc':'#192f32';
+        if(i===at&&held.has(p.n))color='#008459';
+        if(grades&&i<=at){
+          const delta=grades.results[i].get(p.n);
+          if(delta!==undefined)color=Math.abs(delta)<=Math.min(100,beat*.2)?'#008459':'#b36000';
+          else if(i<at||!mode)color='#bc2d42';
+        }
+        $('head'+i+'_'+p.n).setAttribute('fill',color);
+      }
+    }
+    const x=204+(at-first)*86;
+    if(x>pane.scrollLeft+pane.clientWidth-55||x<pane.scrollLeft+40)pane.scrollLeft=Math.max(0,x-pane.clientWidth/2);
+    for(const b of keys){
+      const wanted=expected.includes(b.n),down=held.has(b.n);
+      b.className=(b.dark?'dark ':'')+(down?(wanted?'good':'bad'):wanted?'wanted':'');
+    }
+    const kb=$('practiceKeys');
+    if(kb.clientWidth<kb.scrollWidth)kb.scrollLeft=keys[expected[0]-24].offsetLeft-kb.clientWidth/2;
+  }
+  function next(){
+    const i=$('drillKey').selectedIndex;
+    $('drillKey').selectedIndex=(i+[1,1,11,7,5][$('order').selectedIndex])%12;
+    setup();
+  }
+  function finish(){
+    const score=mode==='timed'?grades.score:errors?0:100;
+    const report=mode==='timed'?score+'% pitch accuracy · '+grades.onTime+'/'+grades.total+' on time · '+grades.missed+' missed · '+grades.extra+' extra':
+      'Complete · '+errors+' extra or incorrect attacks';
+    cancel();audio.silence();
+    if($('order').selectedIndex&&score===100&&++completed<12){
+      next();message(report+' · Next key in 2 seconds');timer=setTimeout(begin,2000);
+    }else message(report);
+  }
+  function note(n,down,time){
+    if(!running()||!mode)return;
+    if(down)held.add(n);else held.delete(n);
+    if(mode==='timed'){
+      if(down&&time>=start-beat*.46){
+        hits.push({n,time});grades=Drills.grade(events,hits,start,beat);
+        const i=Math.round((time-start)/beat),delta=Math.round(time-start-i*beat);
+        message(grades.results[i]?.has(n)?pitch(n)+' · '+(delta>0?'+'+delta:delta)+' ms':'Extra attack · '+pitch(n));
+      }
+    }else{
+      if(down&&!events[at].pitches.some(p=>p.n===n)){errors++;message('Release '+pitch(n)+' and try the blue notes.')}
+      if(Drills.match(events[at],held)){
+        if(at===events.length-1){paint();finish();if(!$('order').selectedIndex&& !grades){
+          for(const p of events[at].pitches)$('head'+at+'_'+p.n).setAttribute('fill','#008459');
+        }return}
+        at++;message('Correct · play the next target');
+        for(const k of virtual)held.delete(k);
+        virtual.clear();
+      }
+    }
+    paint();
+  }
+  function begin(){
+    clearTimeout(timer);
+    if(timed()&&!audio.connected()){message('Connect a MIDI input for timed practice.');return}
+    setup();mode=timed()?'timed':'follow';
+    $('begin').disabled=true;$('end').disabled=false;$('advance').disabled=true;
+    $('settings').querySelectorAll('select,input').forEach(e=>e.disabled=true);
+    if(!timed()){message('Play the blue notes together.');return}
+    beat=60000/Math.max(30,Math.min(180,+val('speed')||72));
+    start=performance.now()+4*beat;
+    let i=-4;
+    function tick(){
+      if(i===events.length){grades=Drills.grade(events,hits,start,beat);finish();return}
+      if(i<0)message('Count in · '+(-i));
+      else {at=i;grades=Drills.grade(events,hits,start,beat);paint();if(!i)message('Play on each click');}
+      audio.click(i%4?80:88);i++;
+      timer=setTimeout(tick,Math.max(0,start+i*beat-performance.now()));
+    }
+    tick();
+  }
+  const board=document.createElement('div');
+  $('practiceKeys').appendChild(board);
+  let whites=0;
+  for(let n=24;n<=107;n++){
+    const b=document.createElement('button');b.n=n;b.dark=pitch(n).includes('#');
+    b.title=pitch(n);b.setAttribute('aria-label',b.title);
+    b.style.left=(whites-(b.dark?0.32:0))*100/49+'%';
+    b.style.width=(b.dark?0.64:1)*100/49+'%';
+    if(n%12===0)b.textContent=b.title;
+    b.onclick=()=>{
+      if(mode==='timed')return;
+      audio.play([n],.6);
+      if(mode!=='follow')return;
+      const down=!virtual.has(n);
+      if(down)virtual.add(n);else virtual.delete(n);
+      note(n,down,performance.now());
+    };
+    if(!b.dark)whites++;
+    keys.push(b);board.appendChild(b);
+  }
+  click('openReader',()=>{
+    stop();document.body.classList.add('reading');
+    $('drillKey').value=Theory.keys.includes(song.key)?song.key:'C';
+    setup();
+  });
+  click('closeReader',()=>{stop();document.body.classList.remove('reading');render()});
+  click('begin',()=>{completed=0;begin()});
+  click('end',()=>{cancel();audio.silence()});
+  click('advance',next);
+  click('listen',()=>audio.play(events[at].pitches.map(p=>p.n),1.2));
+  $('settings').onchange=setup;
+  return {cancel,note};
+})();

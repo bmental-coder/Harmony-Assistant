@@ -12,9 +12,10 @@ const storage='harmony.v2.1';
 option('repeats',[1,2,3,4,5,6,7,8]);
 const active=()=>song.sections[song.current];
 const label=c=>$('notation').selectedIndex?Studio.number(song.key,c):c.rn;
-let session=null;
+let session=null,reader=null;
 const audio=Routing(Sound,(n,down,time)=>{
   $('n'+n)?.classList.toggle('held',down);
+  if(reader)reader.note(n,down,time);
   if(down&&session)session.hits.push({n,time});
 },()=>{stop();render()});
 
@@ -51,6 +52,7 @@ function arrange(source=active().rows){
   });
 }
 function stop(){
+  if(reader)reader.cancel();
   session=null;$('position').textContent='';$('practice').textContent='Practice MIDI';
   clearTimeout(timer);timer=null;playing=-1;audio.silence();
   $('play').textContent='▶ Play';
@@ -291,6 +293,7 @@ click('testOutput',()=>audio.play([60,64,67],1.2));
 click('panic',()=>{stop();render()});
 window.addEventListener('pagehide',()=>{stop();render()});
 document.addEventListener('keydown',e=>{
+  if(document.body.classList.contains('reading'))return;
   if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)||e.altKey)return;
   if(e.code==='Space'){e.preventDefault();$('play').click()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}

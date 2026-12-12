@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harmony Assistant · Studio</title>
 <link rel="stylesheet" href="style.css">
-<header><h1><span>♬</span> Harmony Assistant <small>V2.2</small></h1>
-<div><button id="midi">Connect MIDI</button> <button id="load">Open</button> <input id="file" type="file" accept=".json" hidden><button id="save">Save song</button> <button id="export">Export MIDI</button></div></header>
+<header><h1><span>♬</span> Harmony Assistant <small>V2.3</small></h1>
+<div><button id="openReader" class="accent">Practice Studio</button> <button id="midi">Connect MIDI</button> <button id="load">Open</button> <input id="file" type="file" accept=".json" hidden><button id="save">Save song</button> <button id="export">Export MIDI</button></div></header>
 <details id="audio">
 <summary>Audio &amp; MIDI <span id="routeSummary"></span></summary>
 <div class="routing">
@@ -23,6 +23,22 @@
 <p>Already hearing your keyboard? Leave monitoring off. MIDI thru sends played notes back out and can double them. Level scales synth gain and outgoing velocity.</p>
 </details>
 <main>
+<section id="reader">
+<div class="bar"><h2>Practice Studio</h2><span id="progress"></span><button id="closeReader">Close</button></div>
+<div class="bar" id="settings">
+<label>Key <select id="drillKey"></select></label><label>Exercise <select id="exercise"></select></label>
+<label>Hand <select id="hands"><option value="R">Right</option><option value="L">Left</option><option>Both</option></select></label>
+<label>Mode <select id="method"><option>Follow me</option><option>Timed</option></select></label>
+<label>Order <select id="order"><option>Single key</option><option>Fifths</option><option>Fourths</option><option>Chromatic up</option><option>Chromatic down</option></select></label>
+<label><input id="speed" type="number" min="30" max="180" value="72"> BPM</label>
+</div>
+<div class="bar"><button id="begin" class="accent">Start</button><button id="end">Stop</button><button id="listen">Hear target</button><button id="advance">Next key</button><strong id="target"></strong></div>
+<div id="notationView"></div>
+<div class="bar"><strong id="feedback" role="status"></strong><span id="played"></span></div>
+<div id="practiceKeys"></div>
+<p>Blue marks the target. Green means correct, red means missed or extra, and amber means early or late. C4 is middle C. Click the piano to latch or release notes in Follow me. Connect MIDI for timed practice.</p>
+</section>
+
 <section id="circle">
 <h2>Circle of fifths</h2>
 <div class="bar"><label>Key <select id="key"></select></label><select id="mode" aria-label="Scale"></select></div>
@@ -54,5 +70,5 @@
 <p id="status" role="status"></p>
 </section>
 </main>
-<script src="theory.js"></script><script src="sound.js"></script><script src="studio.js"></script><script src="routing.js"></script><script src="script.js"></script>
+<script src="theory.js"></script><script src="sound.js"></script><script src="studio.js"></script><script src="routing.js"></script><script src="drills.js"></script><script src="staff.js"></script><script src="script.js"></script><script src="practice.js"></script>
 </html>
