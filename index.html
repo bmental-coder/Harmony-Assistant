@@ -14,20 +14,29 @@
 <p>Outer keys select major. Inner keys select natural minor. Outlines mark matching major and minor triads.</p>
 </section>
 <section id="studio">
+<div class="bar"><label>Notation <select id="notation"><option>Roman</option><option>Nashville</option></select></label></div>
 <div class="bar"><h2 id="title"></h2><button id="seven" aria-pressed="false">Triads</button></div>
 <div id="palette"></div>
 <div class="bar"><strong id="name"></strong><span id="notes"></span><button id="hear">▶ Hear</button></div>
 <div id="piano" aria-label="Piano C3 to B5"></div>
-<div class="bar"><label>Voicing <select id="inv"></select></label><label>Beats <select id="beats"></select></label><button class="accent" id="add">＋ Add chord</button></div>
+<div class="bar"><label>Voicing <select id="inv"></select></label><label>Beats <select id="beats"></select></label><button id="insertAfter">Insert after</button><button class="accent" id="add">＋ Add chord</button></div>
 <div id="colors"></div><p id="hint"></p>
+<h3 id="after"></h3><div id="suggestions"></div>
 </section>
 <section id="track">
-<div class="bar"><h2>Progression</h2><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear</button></div>
+<div class="bar"><h2>Arrangement</h2><button id="newSection">＋ Section</button><button id="copy">Duplicate</button><button id="deleteSection">Delete section</button></div>
+<div id="sections"></div>
+<div class="bar"><label>Name <input id="sectionName" maxlength="32"></label><label>Repeats <select id="repeats"></select></label>
+<button id="earlier">Earlier</button><button id="later">Later</button></div>
+<div class="bar"><h2>Progression</h2><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear section</button></div>
 <div id="sequence"></div>
-<div class="bar"><button id="play" class="accent">▶ Play</button><label><input type="checkbox" id="loop"> Loop</label><label><input type="number" id="tempo" min="30" max="260" value="96"> BPM</label>
+<div class="bar"><select id="scope" aria-label="Playback range"><option>Whole song</option><option>Current section</option></select><button id="play" class="accent">▶ Play</button><label><input type="checkbox" id="loop"> Loop</label><label><input type="number" id="tempo" min="30" max="260" value="96"> BPM</label>
 <button id="left" aria-label="Move left">←</button><button id="right" aria-label="Move right">→</button><button id="replace">Replace</button><button id="remove">Remove</button></div>
+<div class="bar"><button id="practice">Practice MIDI</button><span id="position" role="status"></span></div>
+<p>Four clicks count you in. Play each chord once on its first beat. MIDI export always includes the whole song.</p>
+<div id="report"></div>
 <p id="status" role="status"></p>
 </section>
 </main>
-<script src="theory.js"></script><script src="sound.js"></script><script src="script.js"></script>
+<script src="theory.js"></script><script src="sound.js"></script><script src="studio.js"></script><script src="script.js"></script>
 </html>

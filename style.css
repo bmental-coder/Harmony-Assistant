@@ -40,3 +40,13 @@ button small{display:block;margin-bottom:5px}
 #sequence .playing{box-shadow:0 0 0 3px #ef9d42}
 #tempo{width:74px}
 @media(max-width:940px){main{grid-template-columns:100%}#studio{grid-row:1}#circle{grid-row:3}section{padding:14px}main,header{padding:10px}header button{margin-bottom:4px}#palette{grid-template-columns:repeat(4,1fr)}#piano{height:115px}#add{margin:0}}
+#suggestions,#sections{display:flex;flex-wrap:wrap;gap:8px}
+#suggestions button{flex:1 1 135px;font-size:14px;text-align:left}
+#suggestions span{display:block;font-size:12px;font-weight:400;margin-top:4px}
+#sections button{max-width:100%;overflow-wrap:anywhere}
+#sections .playing{outline:3px solid #ef9d42}
+#report{max-height:240px;overflow:auto;line-height:1.7}
+#report:empty{display:none}
+#position{color:var(--teal);font-weight:600;overflow-wrap:anywhere}
+#sectionName{max-width:60vw;cursor:text}
+h3{font-size:15px;margin-bottom:0}

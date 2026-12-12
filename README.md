@@ -1,4 +1,4 @@
-# Harmony Assistant v2
+# Harmony Assistant v2.1
 
 Open index.html in a modern browser after extracting the entire project. No build, account or external libraries required. Run node test.js for the theory, voicing and MIDI regression suite.
 
@@ -10,11 +10,11 @@ Open index.html in a modern browser after extracting the entire project. No buil
 4. Toggle Sevenths to change the palette. Existing steps retain their own quality. The extra major-key palette offers borrowed iv, V7/V and V7/vi with fixed qualities. Remove these before changing modes.
 5. Save song downloads editable JSON. Open restores it. Export MIDI writes a single-track standard MIDI file using the current tempo and voicings. Browser autosave depends on local storage availability. Keep JSON backups.
 
-Space toggles playback when focus is outside controls. Ctrl/Cmd+Z undoes and Shift reverses it. Maximum 512 steps. The melodic minor scale uses its ascending form.
+Space toggles playback when focus is outside controls. Ctrl/Cmd+Z undoes and Shift reverses it. Maximum 512 steps per section. The melodic minor scale uses its ascending form.
 
 ## MIDI input
 
-For Web MIDI, run python -m http.server 8000 --bind 127.0.0.1 from this directory, open http://localhost:8000 in Chrome or Edge, then choose Connect MIDI and allow access. Connected inputs trigger synthesized notes. C3–B5 light up orange. This is a note monitor with fixed decay. It does not record performances or send live MIDI output.
+For Web MIDI, run python -m http.server 8000 --bind 127.0.0.1 from this directory, open http://localhost:8000 in Chrome or Edge, then choose Connect MIDI and allow access. Connected inputs trigger synthesized notes. C3–B5 light up orange. The monitor has fixed decay. Practice evaluates incoming attacks locally without saving performances. There is no live MIDI output.
 
 ## Design
 
@@ -23,3 +23,11 @@ For Web MIDI, run python -m http.server 8000 --bind 127.0.0.1 from this director
 - script.js handles the interface, song state, undo and storage.
 
 Playback uses browser timers. Keep the tab active. Use exported MIDI for precise DAW sequencing. Changing modes reinterprets degrees in the target scale. Wheel outlines match exact spellings.
+
+## Arranging and practicing in v2.1
+
+- Select a section to edit it. Rename it, set 1–8 repeats, move it earlier or later, or duplicate it for independent variations. Use up to 32 sections. Whole song and Current section both honor repeats. MIDI export always flattens the full arrangement. Older single-section v2 files open as Verse. New saves use schema 3 and require v2.1 or later.
+- Suggestions rank root motion, dominant resolutions and shared tones. Select a step to explore what could follow it. Click a suggestion to hear it, then Insert after. Add chord always appends to the active section.
+- Nashville labels use the parallel major scale as the reference in every mode. For example, in C minor, E-flat major is ♭3. A minus denotes minor and raised ⁷ indicates a seventh. The labels describe chord roots and qualities, independent of inversion.
+- Connect MIDI, select a range, then choose Practice MIDI. After four clicks, play each chord once at the start of its duration. Practice runs one pass even with Loop enabled. Let it finish for the report.
+- Accuracy counts correct pitch classes divided by expected pitch classes plus extra pitches and out-of-window attacks. The window is ±45% of a beat capped at 250 ms. Octave duplicates within the window count once. Timing shows the first correct note relative to the scheduled onset. Inversions, sustain, note length and velocity are not graded. Input latency is not compensated. Keep the tab in the foreground.
