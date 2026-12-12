@@ -1,333 +1,203 @@
-// Harmony Assistant – Music Theory Tool
-const ORDER=["C","G","D","A","E","B","F#","Db","Ab","Eb","Bb","F"];
-const SPELL={C:["C","D","E","F","G","A","B"],G:["G","A","B","C","D","E","F#"],D:["D","E","F#","G","A","B","C#"],
-A:["A","B","C#","D","E","F#","G#"],E:["E","F#","G#","A","B","C#","D#"],B:["B","C#","D#","E","F#","G#","A#"],
-"F#":["F#","G#","A#","B","C#","D#","E#"],Db:["Db","Eb","F","Gb","Ab","Bb","C"],Ab:["Ab","Bb","C","Db","Eb","F","G"],
-Eb:["Eb","F","G","Ab","Bb","C","D"],Bb:["Bb","C","D","Eb","F","G","A"],F:["F","G","A","Bb","C","D","E"],
-Am:["A","B","C","D","E","F","G"],Em:["E","F#","G","A","B","C","D"],Bm:["B","C#","D","E","F#","G","A"],
-"F#m":["F#","G#","A","B","C#","D","E"],"C#m":["C#","D#","E","F#","G#","A","B"],"G#m":["G#","A#","B","C#","D#","E","F#"],
-Ebm:["Eb","F","Gb","Ab","Bb","Cb","Db"],Bbm:["Bb","C","Db","Eb","F","Gb","Ab"],Fm:["F","G","Ab","Bb","C","Db","Eb"],
-Cm:["C","D","Eb","F","G","Ab","Bb"],Gm:["G","A","Bb","C","D","Eb","F"],Dm:["D","E","F","G","A","Bb","C"]};
-const MAJOR_R=["I","ii","iii","IV","V","vi","vii°"];
-const MINOR_R=["i","ii°","III","iv","v","VI","VII"];
-
-let currentKey="C", use7=false, progression=[];
-let activeDeg = null;
-let prevAnchor = null;
-let animFrame = null;
-
-// Helper: get relative minor of a major key
-function relMinor(M){const s=SPELL[M]; return s ? s[5]+"m" : "Am";}
-
-// Get quality (major/minor) of a key name
-function qualityOf(k){return k.endsWith("m")?"minor":"major";}
-
-// Get the scale notes for a given key
-function scaleOf(k){return SPELL[k]||[];}
-
-// Color class for UI elements based on degree
-function degreeColorClass(deg){
-  if (deg===5) return "deg-yellow";
-  if (deg===1 || deg===3) return "deg-green";
-  return "deg-blue";
+'use strict';
+const $=id=>document.getElementById(id);
+const say=message=>$('status').textContent=message;
+const click=(id,fn)=>$(id).onclick=fn;
+const option=(id,items)=>$(id).innerHTML=items.map(x=>'<option>'+x+'</option>').join('');
+const roots=[...new Set([...Theory.keys,...Theory.minors.map(k=>k.slice(0,-1)),'Gb','C#','Cb','D#','G#','A#'])];
+const durations=[1,2,3,4,6,8];
+option('key',roots);
+option('mode',Object.keys(Theory.modes));
+option('beats',durations);
+const storage='harmony.v2';
+const step=d=>({d,seven:false,beats:4,inv:-1});
+let song={version:2,key:'C',mode:'Major',tempo:96,rows:[0,4,5,3].map(step)};
+let draft=step(0),index=-1,timer=null,playing=-1;
+const past=[],future=[];
+function parseSong(data){
+  const s=JSON.parse(data);
+  if(!s||s.version!==2||!roots.includes(s.key)||!Object.keys(Theory.modes).includes(s.mode)||
+    !Number.isInteger(s.tempo)||s.tempo<30||s.tempo>260||!Array.isArray(s.rows)||s.rows.length>512||
+    !s.rows.every(r=>r&&Number.isInteger(r.d)&&r.d>=0&&r.d<=(s.mode==='Major'?9:6)&&
+      typeof r.seven==='boolean'&&durations.includes(r.beats)&&Number.isInteger(r.inv)&&
+      r.inv>=-1&&r.inv<(r.d===7?3:r.d>7||r.seven?4:3))) throw Error('Invalid song');
+  return s;
 }
-
-// Quality label text (maj, min, dim, etc.)
-function qualityLabel(deg, isMajor, with7){
-  if (isMajor) {
-    if (with7) return ["maj7","min7","min7","maj7","7","min7","ø7"][deg-1];
-    return ["maj","min","min","maj","maj","min","dim"][deg-1];
-  } else {
-    if (with7) return ["min7","ø7","Maj7","min7","min7","Maj7","7"][deg-1];
-    return ["min","dim","Maj","min","min","Maj","Maj"][deg-1];
-  }
-}
-
-// Roman numeral for a degree (I, ii, III, etc.)
-function roman(deg, isMajor, with7){
-  const base = (isMajor?MAJOR_R:MINOR_R)[deg-1];
-  return base + (with7?"7":"");
-}
-
-// Full chord name (C, Em7, F#dim, etc.)
-function chordName(deg, scale, isMajor, with7){
-  const note = scale[(deg-1)%7];
-  const q = qualityLabel(deg, isMajor, with7);
-  const triSuffix = (!with7 ? (q==="maj"||q==="Maj"?"":(q.startsWith("min")?"m":(q==="dim"?"°":""))) : "");
-  const sevSuffix = (with7 ? (q==="7"?"7": (q.endsWith("7")?"":"7")) : "");
-  return note + triSuffix + sevSuffix;
-}
-
-// Calculate anchor angle for current key on the circle
-function keyAnchorAngle(){
-  let idx = ORDER.indexOf(currentKey);
-  if (idx !== -1) { // major key position
-    return idx/ORDER.length*Math.PI*2 - Math.PI/2;
-  }
-  // minor key -> align with its relative major slot
-  for (let i=0;i<ORDER.length;i++){ 
-    if (relMinor(ORDER[i]) === currentKey) { 
-      return i/ORDER.length*Math.PI*2 - Math.PI/2;
-    } 
-  }
-  return -Math.PI/2; // fallback
-}
-
-// Easing function for smooth animation
-function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2,3)/2; }
-
-// Draw the entire wheel SVG with a specific anchor angle (for animation)
-function drawRingWithAnchor(anchor){
-  const svg=document.getElementById("ring");
-  if (!svg) return;
-  
-  // Clear and rebuild SVG
-  svg.innerHTML="";
-  const C=160, R1=128, R2=92, Rdeg=66;
-  const majors=ORDER.slice();
-  const minors=majors.map(relMinor);
-  
-  // Build HTML string for all elements
-  let html = `<circle cx='${C}' cy='${C}' r='36' fill='#eef2f7' stroke='#cbd5e1'/>` +
-             `<text x='${C}' y='${C+4}' text-anchor='middle' dominant-baseline='central' font-weight='600' fill='#334155'>${currentKey}</text>`;
-  
-  // Major keys (outer ring - circles)
-  majors.forEach((k,i)=>{
-    const a=i/majors.length*Math.PI*2-Math.PI/2;
-    const x=C+R1*Math.cos(a), y=C+R1*Math.sin(a);
-    const on = currentKey===k;
-    html += `<g data-k='${k}'><circle cx='${x}' cy='${y}' r='19' fill='${on?"#10b981":"#fff"}' stroke='#cbd5e1'/>`+
-            `<text x='${x}' y='${y-4}' text-anchor='middle' dominant-baseline='central' fill='${on?"#fff":"#111"}' font-weight='${on?"700":"500"}'>${k}</text></g>`;
-  });
-  
-  // Minor keys (inner ring - rectangles)
-  minors.forEach((k,i)=>{
-    const a=i/minors.length*Math.PI*2-Math.PI/2;
-    const x=C+R2*Math.cos(a), y=C+R2*Math.sin(a);
-    const on = currentKey===k;
-    html += `<g data-k='${k}'><rect x='${x-17}' y='${y-10}' width='34' height='20' rx='5' fill='${on?"#10b981":"#fff"}' stroke='#cbd5e1'/>`+
-            `<text x='${x}' y='${y+2}' text-anchor='middle' dominant-baseline='central' fill='${on?"#fff":"#111"}' font-weight='${on?"700":"500"}'>${k}</text></g>`;
-  });
-  
-  // Roman numeral ring (center - the rotating part)
-  const isMajor = qualityOf(currentKey)==="major";
-  const STEP = Math.PI*2/7;
-  for (let i=1;i<=7;i++){ 
-    const a = anchor + (i-1)*STEP;
-    const x=C+Rdeg*Math.cos(a), y=C+Rdeg*Math.sin(a);
-    const rn = roman(i, isMajor, use7);
-    const cls = degreeColorClass(i);
-    const active = (activeDeg===i);
-    const rx = rn.length>3 ? 18 : 14;
-    const ry = 10;
-    // Fixed color values - no typos!
-    const fill = cls==="deg-green"?"#d1fae5":(cls==="deg-yellow"?"#fef9c3":"#dbeafe");
-    
-    html += `<g data-deg='${i}' class='roman-node'>`+
-            `<ellipse cx='${x}' cy='${y}' rx='${rx}' ry='${ry}' fill='${fill}' stroke='${active?"#111":"#cbd5e1"}' stroke-width='${active?2:1}'/>`+
-            `<text x='${x}' y='${y+0.5}' text-anchor='middle' dominant-baseline='central' class='mono' font-weight='700' fill='#111'>${rn}</text>`+
-            `</g>`;
-  }
-  
-  // Inject into SVG
-  svg.innerHTML=html;
-  
-  // Attach click handlers to major/minor keys
-  svg.querySelectorAll("g[data-k]").forEach(g=>{
-    g.onclick = ()=>{ setKey(g.getAttribute("data-k")); }; 
-  });
-  
-  // Attach click handler to Roman numerals (select degree)
-  svg.querySelectorAll("g.roman-node").forEach(g=>{
-    g.onclick = ()=>{
-      const d = parseInt(g.getAttribute("data-deg")); 
-      activeDeg=d; 
-      progression.push(d); 
-      renderProg(); 
-      renderPalette(); 
-      drawRing(); // re-draw at final anchor (no animation on add)
-    }; 
+try{
+  const saved=localStorage.getItem(storage);
+  if(saved)song=parseSong(saved);
+}catch{say('Autosave unavailable. Use Save song to keep your work.')}
+function chord(r){return Theory.chord(song.key,song.mode,r.d,r.seven)}
+function arrange(){
+  let prev;
+  return song.rows.map(r=>{
+    const c=chord(r);
+    prev=Theory.voice(c,r.inv,prev);
+    return {...r,...c,v:prev};
   });
 }
-
-// Animate from prevAnchor to nextAnchor using shortest path
-function animateToAnchor(nextAnchor){
-  const svg=document.getElementById("ring");
-  if (!svg) return;
-  
-  const start = performance.now();
-  const duration = 320; // ms
-  
-  // Initialize prevAnchor on first run
-  if (prevAnchor===null) prevAnchor = nextAnchor;
-  
-  // Calculate shortest angular delta in circular space
-  let delta = nextAnchor - prevAnchor;
-  delta = (delta + Math.PI) % (Math.PI*2) - Math.PI; // wrap to [-pi, pi]
-  
-  function frame(now){
-    const t = Math.min(1, (now - start)/duration);
-    const eased = easeInOutCubic(t);
-    const a = prevAnchor + delta*eased;
-    drawRingWithAnchor(a);
-    
-    if (t < 1) {
-      animFrame = requestAnimationFrame(frame);
-    } else {
-      prevAnchor = nextAnchor; // snap to end
-      animFrame = null;
+function stop(){
+  clearTimeout(timer);timer=null;playing=-1;Sound.silence();
+  $('play').textContent='▶ Play';
+}
+function persist(){
+  try{localStorage.setItem(storage,JSON.stringify(song))}
+  catch{say('Autosave unavailable. Use Save song to keep your work.')}
+  render();
+}
+function edit(fn){
+  stop();past.push(JSON.stringify(song));if(past.length>100)past.shift();
+  future.length=0;fn();persist();
+}
+function historyMove(from,to){
+  if(!from.length)return;
+  stop();to.push(JSON.stringify(song));song=parseSong(from.pop());
+  index=-1;draft=step(0);persist();
+}
+function wheel(){
+  $('wheel').innerHTML='<strong>'+song.key+(song.mode.endsWith('minor')?'m':'')+'</strong>';
+  const names=Theory.modes[song.mode].map((_,d)=>chord(step(d)).name);
+  [Theory.keys,Theory.minors].forEach((ring,j)=>ring.forEach((k,i)=>{
+    const b=document.createElement('button'),a=i*Math.PI/6,r=j?29:43;
+    const key=j?k.slice(0,-1):k,mode=j?'Natural minor':'Major';
+    b.textContent=k;b.title=key+' '+mode;
+    b.style.left=50+r*Math.sin(a)+'%';b.style.top=50-r*Math.cos(a)+'%';
+    b.className=[j?'minor':'',names.includes(k)?'inScale':'',song.key===key&&song.mode===mode?'selected':''].join(' ');
+    b.onclick=()=>changeKey(key,mode);$('wheel').appendChild(b);
+  }));
+}
+function changeKey(key,mode){
+  if(mode!=='Major'&&song.rows.some(r=>r.d>=7)){
+    say('Remove the borrowed or secondary chords before leaving major.');render();return;
+  }
+  edit(()=>{song.key=key;song.mode=mode;if(mode!=='Major'&&draft.d>=7)draft=step(0)});
+}
+function piano(){
+  let white=0;
+  for(let n=48;n<=83;n++){
+    const black=[1,3,6,8,10].includes(n%12);
+    const b=document.createElement('button');
+    b.id='n'+n;b.className=black?'black':'';
+    b.style.left=(white-(black ? 0.32 : 0))*100/21+'%';
+    b.style.width=(black ? 0.64 : 1)*100/21+'%';
+    b.title='C C# D D# E F F# G G# A A# B'.split(' ')[n%12]+(Math.floor(n/12)-1);
+    b.setAttribute('aria-label',b.title);
+    if(n%12===0)b.textContent=b.title;
+    if(!black)white++;
+    b.onclick=()=>Sound.tone([n],1);
+    $('piano').appendChild(b);
+  }
+}
+function display(c,v){
+  $('name').textContent=c.name;
+  $('notes').textContent=v.map(n=>c.notes.find(note=>Theory.pc(note)===n%12)).join(' · ');
+  for(let n=48;n<=83;n++)$('n'+n).classList.toggle('lit',v.includes(n));
+}
+function preview(){
+  const c=chord(draft),rows=arrange();
+  const previous=index<0?rows.length-1:index-1;
+  return Theory.voice(c,draft.inv,rows[previous]?.v);
+}
+function render(){
+  $('key').value=song.key;$('mode').value=song.mode;$('tempo').value=song.tempo;
+  $('title').textContent=song.key+' '+song.mode;
+  $('seven').textContent=draft.seven?'Sevenths':'Triads';
+  $('seven').setAttribute('aria-pressed',String(draft.seven));
+  $('beats').value=draft.beats;
+  const c=chord(draft);
+  option('inv',['Auto','Root','1st','2nd','3rd'].slice(0,c.steps.length+1));
+  $('inv').selectedIndex=draft.inv+1;
+  wheel();display(c,preview());
+  $('palette').innerHTML='';$('colors').innerHTML='';
+  for(let d=0;d<(song.mode==='Major'?10:7);d++){
+    const item=chord({...draft,d}),b=document.createElement('button');
+    b.innerHTML='<small>'+item.rn+'</small>'+item.name;
+    b.title=item.notes.join(' · ');b.classList.toggle('selected',draft.d===d);
+    b.onclick=()=>{stop();draft.d=d;draft.inv=-1;render();Sound.tone(preview(),1.3)};
+    $(d<7?'palette':'colors').appendChild(b);
+  }
+  $('hint').textContent=c.hint||('Scale · '+Theory.scale(song.key,song.mode).join('  ')+'   /   Select a chord to hear it, then add or replace.');
+  const seq=$('sequence');
+  seq.textContent=song.rows.length?'':'Choose a chord above to start writing.';
+  arrange().forEach((r,i)=>{
+    const b=document.createElement('button');
+    b.innerHTML='<small>'+r.rn+' · '+r.beats+'b</small>'+r.name;
+    b.classList.toggle('selected',index===i);
+    b.onclick=()=>{stop();index=i;draft={...song.rows[i]};render();Sound.tone(r.v,1.3)};
+    seq.appendChild(b);
+  });
+  for(const id of ['remove','replace','left','right'])$(id).disabled=index<0;
+  $('left').disabled=index<=0;$('right').disabled=index<0||index===song.rows.length-1;
+  for(const id of ['play','export','clear'])$(id).disabled=!song.rows.length;
+  $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+  $('add').disabled=song.rows.length>=512;
+}
+$('key').onchange=e=>changeKey(e.target.value,song.mode);
+$('mode').onchange=e=>changeKey(song.key,e.target.value);
+$('tempo').onchange=e=>edit(()=>song.tempo=Math.min(260,Math.max(30,Math.round(+e.target.value)||96)));
+$('inv').onchange=e=>{stop();draft.inv=e.target.selectedIndex-1;render();Sound.tone(preview(),1.3)};
+$('beats').onchange=e=>draft.beats=+e.target.value;
+click('seven',()=>{stop();draft.seven=!draft.seven;draft.inv=-1;if(draft.d>=7)draft.d=0;render()});
+click('hear',()=>Sound.tone(preview(),1.6));
+click('add',()=>edit(()=>{song.rows.push({...draft});index=-1}));
+click('replace',()=>edit(()=>song.rows[index]={...draft}));
+click('remove',()=>edit(()=>{song.rows.splice(index,1);index=-1}));
+click('clear',()=>edit(()=>{song.rows=[];index=-1}));
+for(const [id,delta] of [['left',-1],['right',1]]) click(id,()=>edit(()=>{
+  const row=song.rows.splice(index,1)[0];index+=delta;song.rows.splice(index,0,row);
+}));
+click('undo',()=>historyMove(past,future));click('redo',()=>historyMove(future,past));
+click('play',()=>{
+  if(timer!==null){stop();render();return}
+  const rows=arrange();
+  $('play').textContent='■ Stop';
+  function next(){
+    if(++playing===rows.length){
+      if(!$('loop').checked){stop();render();return}
+      playing=0;
     }
+    const r=rows[playing],seconds=r.beats*60/song.tempo;
+    display(r,r.v);Sound.tone(r.v,seconds);
+    Array.from($('sequence').children).forEach((b,i)=>b.classList.toggle('playing',i===playing));
+    timer=setTimeout(next,seconds*1000);
   }
-  
-  if (animFrame) cancelAnimationFrame(animFrame);
-  animFrame = requestAnimationFrame(frame);
+  next();
+});
+function download(data,ext,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type}));a.download='Harmony-'+song.key+'.'+ext;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 }
-
-// Public draw function: decides whether to animate or jump
-function drawRing(){
-  const next = keyAnchorAngle();
-  if (prevAnchor===null) {
-    prevAnchor = next;
-    drawRingWithAnchor(next); // no animation on first load
-  } else {
-    animateToAnchor(next); // smooth transition
-  }
-}
-
-// Render the scale chips at the top of the card
-function renderScale(){
-  const row=document.getElementById("scaleRow");
-  if (!row) return;
-  row.innerHTML="";
-  
-  const sc=scaleOf(currentKey);
-  sc.forEach((note,i)=>{
-    const deg=i+1;
-    const chip=document.createElement("span");
-    chip.className="tag "+degreeColorClass(deg) + (activeDeg===deg ? " active-outline":"" );
-    chip.textContent=`${deg}:${note}`;
-    chip.onclick=()=>{ activeDeg=deg; refresh(); }; 
-    row.appendChild(chip);
-  });
-}
-
-// Render the Roman numeral reference table
-function renderRomanReference(){
-  const tbody = document.querySelector("#romanTable tbody");
-  if (!tbody) return;
-  
-  tbody.innerHTML = "";
-  const isMajor = qualityOf(currentKey)==="major";
-  const sc = scaleOf(currentKey);
-  
-  for (let deg=1; deg<=7; deg++){ 
-    const rn = roman(deg, isMajor, use7);
-    const ql = qualityLabel(deg, isMajor, use7);
-    const nm = chordName(deg, sc, isMajor, use7);
-    
-    const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${deg}</td><td class="mono">${rn}</td><td class="mono">${ql}</td><td class="mono">${nm}</td>`+
-                   `<td class="right"><button class="pill" data-add="${deg}" title="Add ${rn}">➕</button></td>`;
-    tbody.appendChild(tr);
-  }
-  
-  // Attach add buttons to table
-  tbody.querySelectorAll("button[data-add]").forEach(b=>{
-    b.onclick = ()=>{ 
-      const d=parseInt(b.getAttribute("data-add")); 
-      progression.push(d); activeDeg=d; 
-      renderProg(); renderPalette(); drawRing(); 
-    }; 
-  });
-}
-
-// Render the chord palette buttons
-function renderPalette(){
-  const row=document.getElementById("palette");
-  if (!row) return;
-  
-  row.innerHTML="";
-  const isMajor = qualityOf(currentKey)==="major";
-  const sc = scaleOf(currentKey);
-  
-  for(let deg=1; deg<=7; deg++){ 
-    const rn = roman(deg, isMajor, use7);
-    const nm = chordName(deg, sc, isMajor, use7);
-    
-    const btn = document.createElement("button");
-    btn.className="btn "+degreeColorClass(deg) + (activeDeg===deg ? " active-outline" : "");
-    btn.innerHTML = `<div><b class="mono" style="font-size:15px">${rn}</b> &nbsp; <span class="small mono">${nm}</span></div>`;
-    
-    btn.onclick = ()=>{ 
-      progression.push(deg); activeDeg=deg; 
-      renderProg(); renderPalette(); drawRing(); 
-    }; 
-    
-    row.appendChild(btn);
-  }
-}
-
-// Render the progression chips at the bottom
-function renderProg(){
-  const r=document.getElementById("progRow");
-  if (!r) return;
-  
-  r.innerHTML="";
-  const isMajor = qualityOf(currentKey)==="major";
-  
-  progression.forEach((deg, idx)=>{
-    const chip = document.createElement("span");
-    chip.className = "tag "+degreeColorClass(deg) + (activeDeg===deg ? " active-outline" : "");
-    
-    // Create removable chip with X button
-    chip.innerHTML = `<span class="mono">${roman(deg, isMajor, use7)}</span> <button class="chip-x" title="Remove">×</button>`;
-    
-    chip.onclick = (e)=>{
-      if (e.target.tagName === "BUTTON") { // remove mode
-        progression.splice(idx,1);
-        if (activeDeg===deg) activeDeg=null;
-        renderProg(); renderPalette(); drawRing();
-      } else { // select mode
-        activeDeg = deg; 
-        renderProg(); renderPalette(); drawRing(); 
-      }
-    }; 
-    
-    r.appendChild(chip);
-  });
-}
-
-// Change the current key (major/minor)
-function setKey(k){
-  if (currentKey === k) return;
-  currentKey = k;
-  activeDeg = null; // clear selection when changing keys
-  refresh();
-}
-
-// Main refresh function - updates everything
-function refresh(){
-  document.getElementById("selKey").textContent=currentKey;
-  document.getElementById("selQual").textContent=qualityOf(currentKey);
-  
-  drawRing();            // animate to new anchor
-  renderScale();         // update scale chips
-  renderRomanReference(); // update reference table
-  renderPalette();       // update chord palette
-  renderProg();          // update progression display
-}
-
-// Event listeners for UI controls
-document.getElementById("toggle7").onclick = ()=>{ 
-  use7=!use7; 
-  document.getElementById("toggle7").textContent = use7 ? "Sevenths" : "Triads"; 
-  refresh(); 
+click('save',()=>download(JSON.stringify(song,null,2),'json','application/json'));
+click('export',()=>download(Sound.midi(arrange(),song.tempo),'mid','audio/midi'));
+click('load',()=>$('file').click());
+$('file').onchange=async e=>{
+  try{
+    const f=e.target.files[0];if(!f)return;
+    if(f.size>200000)throw Error();
+    const s=parseSong(await f.text());
+    edit(()=>{song=s;draft=step(0);index=-1});say('Song opened.');
+  }catch{say('Could not open this file. Choose a Harmony v2 JSON song.')}
+  finally{e.target.value=''}
 };
-
-document.getElementById("btnClearSel").onclick = ()=>{ 
-  activeDeg=null; 
-  refresh(); 
-};
-
-// Initialize the app
-refresh();
+click('midi',async()=>{
+  try{
+    const access=await navigator.requestMIDIAccess();
+    function connect(){
+      for(const input of access.inputs.values())input.onmidimessage=({data})=>{
+        const [status,n,v]=data,type=status&240;
+        if(type!==144&&type!==128)return;
+        const down=type===144&&v>0;
+        $('n'+n)?.classList.toggle('held',down);
+        if(down)Sound.tone([n],1.2);
+      };
+      say(access.inputs.size+' MIDI inputs connected. Orange keys show incoming notes.');
+    }
+    access.onstatechange=connect;connect();
+  }catch{say('MIDI unavailable. Try Chrome or Edge on localhost or HTTPS and allow MIDI access.')}
+});
+document.addEventListener('keydown',e=>{
+  if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)||e.altKey)return;
+  if(e.code==='Space'){e.preventDefault();$('play').click()}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}
+});
+piano();render();
