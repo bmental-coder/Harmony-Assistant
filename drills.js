@@ -19,6 +19,11 @@ const Drills=(()=>{
       }
       events.push({pitches,label,roman});
     }
+    // Mirror the seven lower degrees without striking the octave twice.
+    function descend(){
+      const up=events.slice(-8,-1);
+      for(const e of up.reverse())events.push({...e,label:type===0?e.label:'',roman:''});
+    }
     for(let i=0;i<=7;i++){
       const d=i%7,c=T.chord(key,'Major',d,type===2);
       const root=tonic+(i===7?12:T.modes.Major[d]);
@@ -29,6 +34,7 @@ const Drills=(()=>{
         const base=root-(root>62?12:0);
         for(let j=0;j<=7;j++)add([[scale[j%7],base+(j===7?12:T.modes[mode][j])]],
           j?'':c.notes[0]+' '+(mode==='Natural minor'?'minor':mode),j?'':c.rn);
+        descend();
         continue;
       }
       const tones=c.steps.map((s,j)=>[c.notes[j],root+s]);
@@ -40,6 +46,7 @@ const Drills=(()=>{
         tones.forEach((t,j)=>add([t],j?'':c.name,j?'':c.rn));
       }else add(tones,c.name,c.rn);
     }
+    if(type===0)descend();
     return events;
   }
   function match(event,held){

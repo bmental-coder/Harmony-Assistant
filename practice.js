@@ -37,7 +37,7 @@ reader=(()=>{
       const cue=$('cue'+i);
       cue.setAttribute('fill',i===at?'#b7dbff':'transparent');
       for(const p of events[i].pitches){
-        let color=i<at?'#008459':i===at?'#1266bc':'#192f32';
+        let color=i<at?'#008459':i===at?'#1266bc':'#000';
         if(i===at&&held.has(p.n))color='#008459';
         if(grades&&i<=at){
           const delta=grades.results[i].get(p.n);
