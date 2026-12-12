@@ -6,7 +6,7 @@ reader=(()=>{
   const held=new Set(),virtual=new Set(),hits=[],keys=[];
   const pitch=n=>'C C# D D# E F F# G G# A A# B'.split(' ')[n%12]+(Math.floor(n/12)-1);
   const pane=$('notationView');
-  let events=[],at=0,page=-1,mode='',timer,start,beat,errors=0,completed=0,grades;
+  let events=[],at=0,page=-1,mode='',timer,start,beat,errors=0,completed=0,pass=1,grades;
   const message=m=>$('feedback').textContent=m;
   const timed=()=>$('method').selectedIndex===1;
   function cancel(){
@@ -18,7 +18,7 @@ reader=(()=>{
     message('Ready. Press Start to practice.');paint();
   }
   function setup(){
-    at=0;page=-1;errors=0;hits.length=0;grades=null;
+    at=0;page=-1;pass=1;errors=0;hits.length=0;grades=null;
     events=Drills.generate(val('drillKey'),$('exercise').selectedIndex,val('hands'));
     cancel();
     $('speed').disabled=!timed();
@@ -31,7 +31,7 @@ reader=(()=>{
     }
     const e=events[at],expected=e.pitches.map(p=>p.n);
     $('target').textContent=e.pitches.map(p=>p.name+p.octave).join(' · ');
-    $('progress').textContent=val('drillKey')+' major  ·  '+(at+1)+' / '+events.length;
+    $('progress').textContent=val('drillKey')+' major  ·  '+(at+1)+' / '+events.length+' · Pass '+pass;
     $('played').textContent='Played: '+Array.from(held,pitch).join(' ');
     for(let i=first;i<end;i++){
       const cue=$('cue'+i);
@@ -62,9 +62,28 @@ reader=(()=>{
     setup();
   }
   function finish(){
+    // Notes just ahead of the next downbeat belong to the next pass.
+    const repeat=$('order').selectedIndex===0;
+    if(mode==='timed'){
+      const cutoff=start+(events.length-.46)*beat;
+      const split=repeat?hits.findIndex(hit=>hit.time>=cutoff):-1;
+      const carry=split<0?[]:hits.splice(split);
+      grades=Drills.grade(events,hits,start,beat);
+      hits.length=0;
+      hits.push(...carry);
+    }
     const score=mode==='timed'?grades.score:errors?0:100;
     const report=mode==='timed'?score+'% pitch accuracy · '+grades.onTime+'/'+grades.total+' on time · '+grades.missed+' missed · '+grades.extra+' extra':
       'Complete · '+errors+' extra or incorrect attacks';
+    if(repeat){
+      at=0;pass++;errors=0;grades=null;
+      for(const k of virtual)held.delete(k);
+      virtual.clear();
+      if(mode==='timed')start+=events.length*beat;
+      else paint();
+      message(report+' · Back to measure 1');
+      return true;
+    }
     cancel();audio.silence();
     if($('order').selectedIndex&&score===100&&++completed<12){
       next();message(report+' · Next key in 2 seconds');timer=setTimeout(begin,2000);
@@ -82,9 +101,7 @@ reader=(()=>{
     }else{
       if(down&&!events[at].pitches.some(p=>p.n===n)){errors++;message('Release '+pitch(n)+' and try the blue notes.')}
       if(Drills.match(events[at],held)){
-        if(at===events.length-1){paint();finish();if(!$('order').selectedIndex&& !grades){
-          for(const p of events[at].pitches)$('head'+at+'_'+p.n).setAttribute('fill','#008459');
-        }return}
+        if(at===events.length-1){finish();return}
         at++;message('Correct · play the next target');
         for(const k of virtual)held.delete(k);
         virtual.clear();
@@ -103,9 +120,12 @@ reader=(()=>{
     start=performance.now()+4*beat;
     let i=-4;
     function tick(){
-      if(i===events.length){grades=Drills.grade(events,hits,start,beat);finish();return}
+      if(i===events.length){
+        if(!finish())return;
+        i=0;
+      }
       if(i<0)message('Count in · '+(-i));
-      else {at=i;grades=Drills.grade(events,hits,start,beat);paint();if(!i)message('Play on each click');}
+      else {at=i;grades=Drills.grade(events,hits,start,beat);paint();if(!i&&pass===1)message('Play on each click');}
       audio.click(i%4?80:88);i++;
       timer=setTimeout(tick,Math.max(0,start+i*beat-performance.now()));
     }
