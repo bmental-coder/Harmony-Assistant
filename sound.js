@@ -2,16 +2,16 @@
 const Sound=(()=>{
   let ctx;
   const live=new Set();
-  function tone(notes,seconds,delay=0){
+  function tone(notes,seconds,level=1){
     ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
     if(ctx.state==='suspended') ctx.resume();
-    const start=ctx.currentTime+delay;
+    const start=ctx.currentTime;
     for(const n of notes){
       const osc=ctx.createOscillator(),gain=ctx.createGain();
       osc.frequency.value=440*2**((n-69)/12);
       osc.type='triangle';
       gain.gain.setValueAtTime(0,start);
-      gain.gain.linearRampToValueAtTime(.095,start+.014);
+      gain.gain.linearRampToValueAtTime(.095*level,start+.014);
       gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);
       osc.connect(gain).connect(ctx.destination);
       live.add(osc);

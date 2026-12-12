@@ -12,7 +12,11 @@ const storage='harmony.v2.1';
 option('repeats',[1,2,3,4,5,6,7,8]);
 const active=()=>song.sections[song.current];
 const label=c=>$('notation').selectedIndex?Studio.number(song.key,c):c.rn;
-let midiAccess=null,session=null;
+let session=null;
+const audio=Routing(Sound,(n,down,time)=>{
+  $('n'+n)?.classList.toggle('held',down);
+  if(down&&session)session.hits.push({n,time});
+},()=>{stop();render()});
 
 const step=d=>({d,seven:false,beats:4,inv:-1});
 let song={version:3,current:0,sections:[{name:'Verse',repeat:1,rows:[0,4,5,3].map(step)}],key:'C',mode:'Major',tempo:96};
@@ -48,7 +52,7 @@ function arrange(source=active().rows){
 }
 function stop(){
   session=null;$('position').textContent='';$('practice').textContent='Practice MIDI';
-  clearTimeout(timer);timer=null;playing=-1;Sound.silence();
+  clearTimeout(timer);timer=null;playing=-1;audio.silence();
   $('play').textContent='▶ Play';
 }
 function persist(){
@@ -95,7 +99,7 @@ function piano(){
     b.setAttribute('aria-label',b.title);
     if(n%12===0)b.textContent=b.title;
     if(!black)white++;
-    b.onclick=()=>Sound.tone([n],1);
+    b.onclick=()=>audio.play([n],1);
     $('piano').appendChild(b);
   }
 }
@@ -125,7 +129,7 @@ function render(){
     const item=chord({...draft,d}),b=document.createElement('button');
     b.innerHTML='<small>'+label(item)+'</small>'+item.name;
     b.title=item.notes.join(' · ');b.classList.toggle('selected',draft.d===d);
-    b.onclick=()=>{stop();draft.d=d;draft.inv=-1;render();Sound.tone(preview(),1.3)};
+    b.onclick=()=>{stop();draft.d=d;draft.inv=-1;render();audio.play(preview(),1.3)};
     $(d<7?'palette':'colors').appendChild(b);
   }
   $('hint').textContent=c.hint||('Scale · '+Theory.scale(song.key,song.mode).join('  ')+'   /   Select a chord to hear it, then add or replace.');
@@ -135,7 +139,7 @@ function render(){
     const b=document.createElement('button');
     b.innerHTML='<small>'+label(r)+' · '+r.beats+'b</small>'+r.name;
     b.classList.toggle('selected',index===i);
-    b.onclick=()=>{stop();index=i;draft={...active().rows[i]};render();Sound.tone(r.v,1.3)};
+    b.onclick=()=>{stop();index=i;draft={...active().rows[i]};render();audio.play(r.v,1.3)};
     seq.appendChild(b);
   });
   for(const id of ['remove','replace','left','right'])$(id).disabled=index<0;
@@ -151,10 +155,10 @@ function render(){
 $('key').onchange=e=>changeKey(e.target.value,song.mode);
 $('mode').onchange=e=>changeKey(song.key,e.target.value);
 $('tempo').onchange=e=>edit(()=>song.tempo=Math.min(260,Math.max(30,Math.round(+e.target.value)||96)));
-$('inv').onchange=e=>{stop();draft.inv=e.target.selectedIndex-1;render();Sound.tone(preview(),1.3)};
+$('inv').onchange=e=>{stop();draft.inv=e.target.selectedIndex-1;render();audio.play(preview(),1.3)};
 $('beats').onchange=e=>draft.beats=+e.target.value;
 click('seven',()=>{stop();draft.seven=!draft.seven;draft.inv=-1;if(draft.d>=7)draft.d=0;render()});
-click('hear',()=>Sound.tone(preview(),1.6));
+click('hear',()=>audio.play(preview(),1.6));
 click('add',()=>edit(()=>{active().rows.push({...draft});index=-1}));
 click('insertAfter',()=>edit(()=>active().rows.splice(++index,0,{...draft})));
 click('replace',()=>edit(()=>active().rows[index]={...draft}));
@@ -208,7 +212,7 @@ function suggestions(){
     b.innerHTML=label(c)+' · '+c.name+'<span>'+why+'</span>';
     b.onclick=()=>{
       stop();draft.d=d;draft.inv=-1;render();
-      Sound.tone(Theory.voice(c,-1,arrange()[anchor]?.v),1.4);
+      audio.play(Theory.voice(c,-1,arrange()[anchor]?.v),1.4);
     };
     box.appendChild(b);
   }
@@ -229,7 +233,7 @@ function results(run){
 }
 function transport(practice){
   if(timer!==null){stop();render();return}
-  if(practice&&!midiAccess?.inputs.size){say('Connect a MIDI input first, then choose Practice MIDI.');return}
+  if(practice&&!audio.connected()){say('Connect a MIDI input first, then choose Practice MIDI.');return}
   const scoped=$('scope').selectedIndex===1;
   const source=scoped?Studio.expand([active()]).map(r=>({...r,section:song.current})):Studio.expand(song.sections);
   const rows=arrange(source),beat=60000/song.tempo;
@@ -244,18 +248,18 @@ function transport(practice){
     }
     if(cursor<0){
       $('position').textContent='Count in '+(-cursor)+' · Start on '+rows[0].name;
-      Sound.tone([88],.09);cursor++;
+      audio.click(88);cursor++;
     }else{
       const r=rows[cursor];
       if(beatIndex===0){
         display(r,r.v);
-        if(!practice)Sound.tone(r.v,r.beats*beat/1000);
+        if(!practice)audio.play(r.v,r.beats*beat/1000);
         Array.from($('sections').children).forEach((b,i)=>b.classList.toggle('playing',i===r.section));
         Array.from($('sequence').children).forEach((b,i)=>b.classList.toggle('playing',r.section===song.current&&i===r.i));
       }
       $('position').textContent=song.sections[r.section].name+' ×'+(r.pass+1)+' · '+r.name+' · Beat '+(beatIndex+1)+'/'+r.beats+
         (rows[cursor+1]?' → '+rows[cursor+1].name:'');
-      if(practice)Sound.tone([beatIndex?80:88],.075);
+      if(practice)audio.click(beatIndex?80:88);
       if(++beatIndex===r.beats){beatIndex=0;cursor++}
     }
     target+=beat;
@@ -282,25 +286,10 @@ $('file').onchange=async e=>{
   }catch{say('Could not open this file. Choose a Harmony v2 JSON song.')}
   finally{e.target.value=''}
 };
-click('midi',async()=>{
-  try{
-    const access=midiAccess=await navigator.requestMIDIAccess();
-    function connect(){
-      for(const input of access.inputs.values())input.onmidimessage=({data})=>{
-        const [status,n,v]=data,type=status&240;
-        if(type!==144&&type!==128)return;
-        const down=type===144&&v>0;
-        $('n'+n)?.classList.toggle('held',down);
-        if(down){
-          if(session)session.hits.push({n,time:performance.now()});
-          Sound.tone([n],1.2);
-        }
-      };
-      say(access.inputs.size+' MIDI inputs connected. Orange keys show incoming notes.');
-    }
-    access.onstatechange=connect;connect();
-  }catch{say('MIDI unavailable. Try Chrome or Edge on localhost or HTTPS and allow MIDI access.')}
-});
+click('midi',audio.connect);
+click('testOutput',()=>audio.play([60,64,67],1.2));
+click('panic',()=>{stop();render()});
+window.addEventListener('pagehide',()=>{stop();render()});
 document.addEventListener('keydown',e=>{
   if(/INPUT|SELECT|BUTTON/.test(e.target.tagName)||e.altKey)return;
   if(e.code==='Space'){e.preventDefault();$('play').click()}

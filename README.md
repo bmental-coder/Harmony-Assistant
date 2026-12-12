@@ -1,6 +1,6 @@
-# Harmony Assistant v2.1
+# Harmony Assistant v2.2
 
-Open index.html in a modern browser after extracting the entire project. No build, account or external libraries required. Run node test.js for the theory, voicing and MIDI regression suite.
+Open index.html in a modern browser after extracting the entire project. No build, account or external libraries required. Run node test.js and node routing.test.js for the theory, voicing and MIDI regression suite.
 
 ## Try it
 
@@ -14,7 +14,7 @@ Space toggles playback when focus is outside controls. Ctrl/Cmd+Z undoes and Shi
 
 ## MIDI input
 
-For Web MIDI, run python -m http.server 8000 --bind 127.0.0.1 from this directory, open http://localhost:8000 in Chrome or Edge, then choose Connect MIDI and allow access. Connected inputs trigger synthesized notes. C3–B5 light up orange. The monitor has fixed decay. Practice evaluates incoming attacks locally without saving performances. There is no live MIDI output.
+For Web MIDI, run python -m http.server 8000 --bind 127.0.0.1 from this directory, open http://localhost:8000 in Chrome or Edge, then choose Connect MIDI and allow access. Only the selected input is monitored. Keyboard audio is off by default. C3–B5 light up orange. The computer synth monitor has fixed decay. Practice evaluates incoming attacks locally without saving performances. Live MIDI output is optional.
 
 ## Design
 
@@ -31,3 +31,11 @@ Playback uses browser timers. Keep the tab active. Use exported MIDI for precise
 - Nashville labels use the parallel major scale as the reference in every mode. For example, in C minor, E-flat major is ♭3. A minus denotes minor and raised ⁷ indicates a seventh. The labels describe chord roots and qualities, independent of inversion.
 - Connect MIDI, select a range, then choose Practice MIDI. After four clicks, play each chord once at the start of its duration. Practice runs one pass even with Loop enabled. Let it finish for the report.
 - Accuracy counts correct pitch classes divided by expected pitch classes plus extra pitches and out-of-window attacks. The window is ±45% of a beat capped at 250 ms. Octave duplicates within the window count once. Timing shows the first correct note relative to the scheduled onset. Inversions, sustain, note length and velocity are not graded. Input latency is not compensated. Keep the tab in the foreground.
+
+## Audio & MIDI in 2.2
+
+Click Connect MIDI and select your input. When playing a keyboard with its own speakers, keep Keyboard monitoring Off. Highlights and practice scoring still work. To play demonstrations through the same instrument, select its MIDI output, set Chords & piano to MIDI output, then press Test chord. Start with channel 1 and Keep device voice, which sends no program changes. The instrument's MIDI receive voice can differ from its local keyboard voice. Other instrument choices send standard program numbers without bank selection. Reverting to Keep device voice does not restore a previous patch.
+
+The practice metronome can use the computer synth, MIDI output or silence independently. MIDI thru forwards played notes on the chosen channel, without pedals or controllers. Avoid routing the output back to the input. Dynamic velocity follows incoming attacks. Fixed uses velocity 86. Level scales new attacks and does not change hardware master volume. Stop all app notes releases notes tracked by this page.
+
+Routing preferences are separate from songs and saved locally when available. Connect MIDI again after reloading. If a selected output is missing, external playback stays silent until the output is available or you choose the computer synth.

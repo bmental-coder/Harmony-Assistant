@@ -4,8 +4,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Harmony Assistant · Studio</title>
 <link rel="stylesheet" href="style.css">
-<header><h1><span>♬</span> Harmony Assistant <small>V2</small></h1>
+<header><h1><span>♬</span> Harmony Assistant <small>V2.2</small></h1>
 <div><button id="midi">Connect MIDI</button> <button id="load">Open</button> <input id="file" type="file" accept=".json" hidden><button id="save">Save song</button> <button id="export">Export MIDI</button></div></header>
+<details id="audio">
+<summary>Audio &amp; MIDI <span id="routeSummary"></span></summary>
+<div class="routing">
+<label>MIDI input<select id="inputPort"></select></label>
+<label>MIDI output<select id="outputPort"></select></label>
+<label>Keyboard monitoring<select id="monitor"><option value="off">Off · local keyboard</option><option value="browser">Computer synth</option><option value="external">MIDI thru</option></select></label>
+<label>Chords &amp; piano<select id="playback"></select></label>
+<label>Practice metronome<select id="clickRoute"></select></label>
+<label>Output channel<select id="channel"></select></label>
+<label>Output instrument<select id="program"><option value="">Keep device voice</option><option value="0">Grand piano</option><option value="4">Electric piano</option><option value="16">Organ</option><option value="48">Strings</option><option value="89">Warm pad</option></select></label>
+<label>Keyboard velocity<select id="velocity"><option value="dynamic">Dynamic</option><option value="fixed">Fixed</option></select></label>
+<label>Level <output id="levelText"></output><input type="range" min="0" max="100" value="80" id="level"></label>
+</div>
+<div class="bar"><button id="testOutput">Test chord</button><button id="panic">Stop all app notes</button><p role="status" id="audioStatus"></p></div>
+<p>Already hearing your keyboard? Leave monitoring off. MIDI thru sends played notes back out and can double them. Level scales synth gain and outgoing velocity.</p>
+</details>
 <main>
 <section id="circle">
 <h2>Circle of fifths</h2>
@@ -38,5 +54,5 @@
 <p id="status" role="status"></p>
 </section>
 </main>
-<script src="theory.js"></script><script src="sound.js"></script><script src="studio.js"></script><script src="script.js"></script>
+<script src="theory.js"></script><script src="sound.js"></script><script src="studio.js"></script><script src="routing.js"></script><script src="script.js"></script>
 </html>
