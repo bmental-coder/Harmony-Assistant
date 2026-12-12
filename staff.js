@@ -1,19 +1,20 @@
 'use strict';
 // Staff positions use half-line steps measured from middle C.
 function staff(events,key,start,end){
-  const x0=180,space=86,width=x0+(end-start)*space+18;
+  const x0=180,space=end-start===15?60:86,width=x0+(end-start)*space+18;
   const base={R:152,L:218};
   const y=(hand,line)=>base[hand]-line*5;
   const line=(x,a,u,b,w=1.6)=>'<path stroke="currentColor" stroke-width="'+w+'" d="M'+x+' '+a+'L'+u+' '+b+'"/>';
   const text=(x,y,t,size=14)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'">'+t+'</text>';
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="330" role="img" aria-label="Grand staff in '+key+' major">';
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="330" viewBox="0 0 '+width+' 330" role="img" aria-label="Grand staff in '+key+' major">';
+  svg+='<rect width="100%" height="100%" fill="#fff"/>';
   const sig=Theory.scale(key,'Major'),flats=sig.some(n=>n.includes('b'));
   const count=sig.filter(n=>n.length>1).length;
   const symbol=a=>({'':'♮','#':'♯',b:'♭',bb:'♭♭','##':'♯♯'})[a];
   // Draw the cursor beneath the staff so every line stays black.
   for(let i=start;i<end;i++){
     const x=x0+(i-start)*space+24;
-    svg+='<rect id="cue'+i+'" x="'+(x-31)+'" y="33" width="62" height="264" rx="10" opacity="0.37" fill="transparent"/>';
+    svg+='<rect id="cue'+i+'" x="'+(x-29)+'" y="33" width="58" height="264" rx="10" opacity="0.37" fill="transparent"/>';
   }
   svg+=line(15,102,15,268,2);
   // Curves for G and F clefs. G wraps around the second line, F dots straddle the fourth.

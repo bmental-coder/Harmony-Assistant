@@ -25,8 +25,11 @@ reader=(()=>{
   }
   function paint(){
     if(!events.length)return;
-    const first=Math.floor(at/8)*8,end=Math.min(first+8,events.length);
+    const type=$('exercise').selectedIndex;
+    const pageSize=type===0||type===7?15:8;
+    const first=Math.floor(at/pageSize)*pageSize,end=Math.min(first+pageSize,events.length);
     if(page!==first){
+      pane.classList.toggle('scalePage',pageSize===15);
       pane.innerHTML=staff(events,val('drillKey'),first,end);page=first;
     }
     const e=events[at],expected=e.pitches.map(p=>p.n);
@@ -48,7 +51,7 @@ reader=(()=>{
       }
     }
     const x=204+(at-first)*86;
-    if(x>pane.scrollLeft+pane.clientWidth-55||x<pane.scrollLeft+40)pane.scrollLeft=Math.max(0,x-pane.clientWidth/2);
+    if(pageSize===8&&(x>pane.scrollLeft+pane.clientWidth-55||x<pane.scrollLeft+40))pane.scrollLeft=Math.max(0,x-pane.clientWidth/2);
     for(const b of keys){
       const wanted=expected.includes(b.n),down=held.has(b.n);
       b.className=(b.dark?'dark ':'')+(down?(wanted?'good':'bad'):wanted?'wanted':'');

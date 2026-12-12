@@ -61,6 +61,8 @@ h3{font-size:15px;margin-bottom:0}
 #reader,.reading main>section:not(#reader),.reading header button:not(#midi):not(#openReader){display:none}
 .reading #reader{display:block;grid-column:1/-1;grid-row:1}
 #notationView,#practiceKeys{overflow:auto}
+#notationView{background:#fff;color-scheme:only light}
+#notationView.scalePage svg{max-width:100%;height:auto}
 #notationView svg{display:block;margin:auto;color:#000;fill:#000;background:white}
 #notationView text{font-weight:600}
 #practiceKeys>div{position:relative;height:112px;min-width:840px;background:var(--ink)}
