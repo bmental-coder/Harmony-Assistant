@@ -3,7 +3,7 @@ reader=(()=>{
   option('drillKey',Theory.keys);option('exercise',Drills.types);
   const val=id=>$(id).value;
   const running=()=>document.body.classList.contains('reading');
-  const held=new Set(),virtual=new Set(),hits=[],keys=[];
+  const live=new Set(),held=new Set(),virtual=new Set(),hits=[],keys=[];
   const pitch=n=>'C C# D D# E F F# G G# A A# B'.split(' ')[n%12]+(Math.floor(n/12)-1);
   const pane=$('notationView');
   let events=[],at=0,page=-1,mode='',timer,start,beat,errors=0,completed=0,pass=1,grades;
@@ -15,13 +15,20 @@ reader=(()=>{
     $('begin').disabled=false;$('end').disabled=true;
     $('settings').querySelectorAll('select,input').forEach(e=>e.disabled=false);
     $('advance').disabled=false;
-    message('Ready. Press Start to practice.');paint();
+    message('Free Play · Play your MIDI keyboard or press Start for the exercise.');paint();
   }
   function setup(){
     at=0;page=-1;pass=1;errors=0;hits.length=0;grades=null;
     events=Drills.generate(val('drillKey'),$('exercise').selectedIndex,val('hands'));
     cancel();
     $('speed').disabled=!timed();
+  }
+  function showLive(){
+    const notes=Array.from(live).sort((a,b)=>a-b);
+    $('played').textContent=notes.length?notes.map(pitch).join(' · '):'';
+    for(const b of keys){
+      b.className=(b.dark?'dark ':'')+(live.has(b.n)?'live':'');
+    }
   }
   function paint(){
     if(!events.length)return;
@@ -52,12 +59,13 @@ reader=(()=>{
     }
     const x=204+(at-first)*86;
     if(pageSize===8&&(x>pane.scrollLeft+pane.clientWidth-55||x<pane.scrollLeft+40))pane.scrollLeft=Math.max(0,x-pane.clientWidth/2);
+    if(!mode){showLive();return}
     for(const b of keys){
       const wanted=expected.includes(b.n),down=held.has(b.n);
       b.className=(b.dark?'dark ':'')+(down?(wanted?'good':'bad'):wanted?'wanted':'');
     }
     const kb=$('practiceKeys');
-    if(kb.clientWidth<kb.scrollWidth)kb.scrollLeft=keys[expected[0]-24].offsetLeft-kb.clientWidth/2;
+    if(kb.clientWidth<kb.scrollWidth)kb.scrollLeft=keys[expected[0]-21].offsetLeft-kb.clientWidth/2;
   }
   function next(){
     const i=$('drillKey').selectedIndex;
@@ -92,8 +100,12 @@ reader=(()=>{
       next();message(report+' · Next key in 2 seconds');timer=setTimeout(begin,2000);
     }else message(report);
   }
-  function note(n,down,time){
-    if(!running()||!mode)return;
+  function note(n,down,time,fromScreen=false){
+    if(!fromScreen){
+      if(down)live.add(n);else live.delete(n);
+    }
+    if(!running())return;
+    if(!mode){showLive();return}
     if(down)held.add(n);else held.delete(n);
     if(mode==='timed'){
       if(down&&time>=start-beat*.46){
@@ -115,7 +127,7 @@ reader=(()=>{
   function begin(){
     clearTimeout(timer);
     if(timed()&&!audio.connected()){message('Connect a MIDI input for timed practice.');return}
-    setup();mode=timed()?'timed':'follow';
+    setup();mode=timed()?'timed':'follow';paint();
     $('begin').disabled=true;$('end').disabled=false;$('advance').disabled=true;
     $('settings').querySelectorAll('select,input').forEach(e=>e.disabled=true);
     if(!timed()){message('Play the blue notes together.');return}
@@ -137,19 +149,19 @@ reader=(()=>{
   const board=document.createElement('div');
   $('practiceKeys').appendChild(board);
   let whites=0;
-  for(let n=24;n<=107;n++){
+  for(let n=21;n<=108;n++){
     const b=document.createElement('button');b.n=n;b.dark=pitch(n).includes('#');
     b.title=pitch(n);b.setAttribute('aria-label',b.title);
-    b.style.left=(whites-(b.dark?0.32:0))*100/49+'%';
-    b.style.width=(b.dark?0.64:1)*100/49+'%';
-    if(n%12===0)b.textContent=b.title;
+    b.style.left=(whites-(b.dark?0.32:0))*100/52+'%';
+    b.style.width=(b.dark?0.64:1)*100/52+'%';
+    if(n===21||n%12===0)b.textContent=b.title;
     b.onclick=()=>{
       if(mode==='timed')return;
       audio.play([n],.6);
       if(mode!=='follow')return;
       const down=!virtual.has(n);
       if(down)virtual.add(n);else virtual.delete(n);
-      note(n,down,performance.now());
+      note(n,down,performance.now(),true);
     };
     if(!b.dark)whites++;
     keys.push(b);board.appendChild(b);

@@ -49,3 +49,7 @@ Connect MIDI first, leave monitoring off for a locally sounding keyboard, then o
 - Each target lasts one quarter note in 4/4. Timed mode counts four beats, then scores exact attacks within 46% of a beat on either side. Green indicates within 100 ms or 20% of a beat, whichever is smaller. Amber marks wider deviations. Pitch score counts hits divided by targets plus extras. Timing is separate. There is no pedal, sustain-length or latency grading.
 - Choose fifths, fourths or chromatic order to continue after a perfect pitch run, up to 12 keys. Stop cancels automatic continuation. Single key returns directly to measure one after each pass until Stop. Timed mode counts in once and keeps the beat across passes. Follow me waits for the opening notes again. Next key advances by fifths in Single key.
 - drills.js generates events and grades them. staff.js draws the limited exercise notation directly as SVG. practice.js manages the keyboard and cursor. No external notation library, downloaded fonts or third-party practice code are bundled. This renderer does not import sheet music.
+
+### Free Play
+
+Connect MIDI and open Practice Studio. Before Start and after Stop, the 88-key piano shows pressed notes in mint and teal with their octave names. The staff previews the exercise. Free Play does not score, advance the exercise or change keyboard monitoring. Highlights follow physical key releases, independent of the sustain pedal.
