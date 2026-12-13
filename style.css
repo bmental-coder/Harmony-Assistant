@@ -78,3 +78,5 @@ h3{font-size:15px;margin-bottom:0}
 #practiceKeys .dark.live{background:var(--teal);color:white;box-shadow:inset 0 -5px var(--mint)}
 #played{color:var(--teal);font-weight:600}
 @media(max-width:800px){#practiceKeys button{font-size:0}#practiceKeys>div{height:90px}}
+#liveChord:not(:empty){background:var(--mint);color:var(--ink);padding:3px 12px;border-radius:8px;font-size:21px;line-height:1.2}
+#reader #feedback{line-height:32px}

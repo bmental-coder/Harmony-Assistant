@@ -46,3 +46,20 @@ assert.equal(faulty.missedWindow,1);
 assert.equal(faulty.score,73);
 assert.equal(studio.evaluate(rows,120,1000,[]).score,0);
 console.log('Arrangement, Nashville, recommendation and MIDI practice tests passed');
+assert.deepEqual(t.identify([60,64,67,72]),['C']);
+assert.deepEqual(t.identify([72,67,64]),['C/E']);
+assert.deepEqual(t.identify([60,64,67,69]),['C6','Am7/C']);
+assert.equal(t.identify([57,60,64,67])[0],'Am7');
+assert.equal(t.identify([58,62,65],'F')[0],'Bb');
+assert.deepEqual(t.identify([60,67,72]),[]);
+assert.deepEqual(t.identify([60,61,62]),[]);
+for(const key of t.keys)for(let d=0;d<7;d++)for(const seven of [false,true]){
+  const chord=t.chord(key,'Major',d,seven);
+  const notes=chord.steps.map(s=>48+t.pc(chord.notes[0])+s);
+  assert.equal(t.identify(notes,key)[0],chord.name);
+  for(let i=1;i<notes.length;i++){
+    notes.push(notes.shift()+12);
+    assert(t.identify(notes,key).includes(chord.name+'/'+chord.notes[i]));
+  }
+}
+console.log('Chord identification and inversion checks passed');

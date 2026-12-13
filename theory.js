@@ -63,6 +63,32 @@ const Theory = (() => {
     }
     return candidates.sort((a,b)=>cost(a)-cost(b))[0];
   }
-  return {keys,minors,modes,scale,pc,chord,voice};
+  // Match complete pitch-class sets. Bass determines inversion, independent of attack order.
+  const shapes=new Map(Object.entries({
+    '4,7':'', '3,7':'m', '3,6':'°', '4,8':'+', '2,7':'sus2', '5,7':'sus4',
+    '4,7,9':'6', '3,7,9':'m6', '4,7,10':'7', '4,7,11':'maj7',
+    '3,7,10':'m7', '3,7,11':'m(maj7)', '3,6,10':'ø7', '3,6,9':'°7',
+    '4,8,11':'+maj7', '4,8,10':'7♯5', '4,6,10':'7♭5', '5,7,10':'7sus4',
+    '2,4,7':'add9', '2,3,7':'m(add9)', '2,4,7,10':'9', '2,4,7,11':'maj9',
+    '2,3,7,10':'m9', '2,4,7,9':'6/9', '2,3,5,7,10':'m11'
+  }));
+  function identify(notes,key='C'){
+    const pcs=[...new Set(notes.map(n=>n%12))].sort((a,b)=>a-b);
+    if(pcs.length<3)return [];
+    const bass=Math.min(...notes)%12;
+    const flats=key==='F'||key.includes('b');
+    const names=(flats?'C Db D Eb E F Gb G Ab A Bb B':'C C# D D# E F F# G G# A A# B').split(' ');
+    for(const note of scale(key,'Major'))names[pc(note)]=note;
+    const matches=[];
+    for(const root of pcs){
+      const intervals=pcs.map(n=>mod(n-root)).sort((a,b)=>a-b).slice(1).join(',');
+      if(!shapes.has(intervals))continue;
+      const label=names[root]+shapes.get(intervals)+(root===bass?'':'/'+names[bass]);
+      if(root===bass)matches.unshift(label);
+      else matches.push(label);
+    }
+    return matches;
+  }
+  return {keys,minors,modes,scale,pc,chord,voice,identify};
 })();
 if(typeof module!=='undefined') module.exports=Theory;

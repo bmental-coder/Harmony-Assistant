@@ -25,6 +25,9 @@ reader=(()=>{
   }
   function showLive(){
     const notes=Array.from(live).sort((a,b)=>a-b);
+    const matches=Theory.identify(notes,val('drillKey'));
+    $('liveChord').textContent=matches[0]||'';
+    $('liveChord').title=matches.length>1?'Also fits '+matches.slice(1).join(', '):'';
     $('played').textContent=notes.length?notes.map(pitch).join(' · '):'';
     for(const b of keys){
       b.className=(b.dark?'dark ':'')+(live.has(b.n)?'live':'');
@@ -42,6 +45,7 @@ reader=(()=>{
     const e=events[at],expected=e.pitches.map(p=>p.n);
     $('target').textContent=e.pitches.map(p=>p.name+p.octave).join(' · ');
     $('progress').textContent=val('drillKey')+' major  ·  '+(at+1)+' / '+events.length+' · Pass '+pass;
+    if(mode)$('liveChord').textContent='';
     $('played').textContent='Played: '+Array.from(held,pitch).join(' ');
     for(let i=first;i<end;i++){
       const cue=$('cue'+i);
